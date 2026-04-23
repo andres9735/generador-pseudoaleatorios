@@ -1,0 +1,218 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreMetodoAditivoRequest;
+use App\Models\EjecucionGenerador;
+use App\Models\FrecuenciaGenerada;
+use App\Models\MetodoGeneracion;
+use App\Models\NumeroGenerado;
+use App\Services\Generadores\CongruencialAditivoService;
+use Illuminate\Support\Facades\DB;
+
+class MetodoAditivoController extends Controller
+{
+    public function create()
+    {
+        return view('generadores.metodo-aditivo-form');
+    }
+
+    public function store(StoreMetodoAditivoRequest $request, CongruencialAditivoService $service)
+    {
+        $datos = $request->validated();
+
+        $semillas = array_map('trim', explode(',', $datos['semillas']));
+        $semillas = array_map('intval', $semillas);
+
+        $k = (int) $datos['k'];
+        $modulo = (int) $datos['modulo'];
+        $cantidad = (int) $datos['cantidad'];
+
+        $rangoDesde = ($datos['rango_desde'] !== null && $datos['rango_desde'] !== '') ? (int) $datos['rango_desde'] : null;
+        $rangoHasta = ($datos['rango_hasta'] !== null && $datos['rango_hasta'] !== '') ? (int) $datos['rango_hasta'] : null;
+
+        if (count($semillas) !== ($k + 1)) {
+            return back()
+                ->withErrors([
+                    'semillas' => 'Debe ingresar exactamente ' . ($k + 1) . ' semillas iniciales porque el método requiere k + 1 valores.'
+                ])
+                ->withInput();
+        }
+
+        foreach ($semillas as $semilla) {
+            if ($semilla < 0 || $semilla >= $modulo) {
+                return back()
+                    ->withErrors([
+                        'semillas' => 'Cada semilla debe ser un entero no negativo y menor que el módulo.'
+                    ])
+                    ->withInput();
+            }
+        }
+
+        if (($rangoDesde === null && $rangoHasta !== null) || ($rangoDesde !== null && $rangoHasta === null)) {
+            return back()
+                ->withErrors([
+                    'general' => 'Si desea usar intervalo [A,B], debe completar ambos valores.'
+                ])
+                ->withInput();
+        }
+
+        $resultado = $service->generar($semillas, $k, $modulo, $cantidad, $rangoDesde, $rangoHasta);
+
+        DB::beginTransaction();
+
+        try {
+            $metodo = MetodoGeneracion::where('nombre', 'Congruencial aditivo')->firstOrFail();
+
+            $ejecucion = EjecucionGenerador::create([
+                'metodo_generacion_id' => $metodo->id,
+                'semilla_json' => $semillas,
+                'modulo' => $modulo,
+                'k' => $k,
+                'cantidad_numeros' => $cantidad,
+                'rango_desde' => $rangoDesde,
+                'rango_hasta' => $rangoHasta,
+                'observaciones' => 'Ejecución del método congruencial aditivo.',
+            ]);
+
+            foreach ($resultado['generados'] as $fila) {
+                NumeroGenerado::create([
+                    'ejecucion_generador_id' => $ejecucion->id,
+                    'iteracion' => $fila['iteracion'],
+                    'valor_entero' => $fila['valor_generado'],
+                    'valor_normalizado' => $fila['valor_normalizado'],
+                    'valor_rango' => $fila['valor_rango'],
+                ]);
+            }
+
+            $frecuencias = [];
+            foreach ($resultado['generados'] as $fila) {
+                $numero = $fila['valor_generado'];
+
+                if (!isset($frecuencias[$numero])) {
+                    $frecuencias[$numero] = 0;
+                }
+
+                $frecuencias[$numero]++;
+            }
+
+            foreach ($frecuencias as $numero => $frecuenciaAbsoluta) {
+                FrecuenciaGenerada::create([
+                    'ejecucion_generador_id' => $ejecucion->id,
+                    'numero' => $numero,
+                    'frecuencia_absoluta' => $frecuenciaAbsoluta,
+                    'frecuencia_relativa' => $frecuenciaAbsoluta / $cantidad,
+                ]);
+            }
+
+            DB::commit();
+
+            $analisisUniformidad = $this->calcularAnalisisUniformidad($frecuencias, $cantidad);
+
+            return view('generadores.resultado-aditivo', [
+                'resultado' => $resultado,
+                'parametros' => [
+                    'semillas' => $semillas,
+                    'k' => $k,
+                    'modulo' => $modulo,
+                    'cantidad' => $cantidad,
+                    'rango_desde' => $rangoDesde,
+                    'rango_hasta' => $rangoHasta,
+                ],
+                'ejecucionId' => $ejecucion->id,
+                'frecuencias' => $frecuencias,
+                'analisisUniformidad' => $analisisUniformidad,
+            ]);
+
+            return view('generadores.resultado-aditivo', [
+                'resultado' => $resultado,
+                'parametros' => [
+                    'semillas' => $semillas,
+                    'k' => $k,
+                    'modulo' => $modulo,
+                    'cantidad' => $cantidad,
+                    'rango_desde' => $rangoDesde,
+                    'rango_hasta' => $rangoHasta,
+                ],
+                'ejecucionId' => $ejecucion->id,
+                'frecuencias' => $frecuencias,
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return back()
+                ->withErrors([
+                    'general' => 'Ocurrió un error al guardar la ejecución: ' . $e->getMessage()
+                ])
+                ->withInput();
+        }
+    }
+
+    public function index()
+    {
+        $metodo = MetodoGeneracion::where('nombre', 'Congruencial aditivo')->first();
+
+        $ejecuciones = EjecucionGenerador::with(['numerosGenerados', 'frecuenciasGeneradas'])
+            ->where('metodo_generacion_id', $metodo->id)
+            ->latest()
+            ->get();
+
+        return view('generadores.historial-aditivo', compact('ejecuciones'));
+    }
+
+    public function show(int $id)
+    {
+        $ejecucion = EjecucionGenerador::with(['numerosGenerados', 'frecuenciasGeneradas', 'metodo'])
+            ->findOrFail($id);
+
+        $frecuencias = [];
+        foreach ($ejecucion->frecuenciasGeneradas as $frecuencia) {
+            $frecuencias[$frecuencia->numero] = $frecuencia->frecuencia_absoluta;
+        }
+
+        $analisisUniformidad = $this->calcularAnalisisUniformidad($frecuencias, $ejecucion->cantidad_numeros);
+
+        return view('generadores.detalle-aditivo', compact('ejecucion', 'analisisUniformidad'));
+    }
+
+    private function calcularAnalisisUniformidad(array $frecuencias, int $cantidadTotal): array
+    {
+        if (empty($frecuencias) || $cantidadTotal <= 0) {
+            return [
+                'cantidad_total' => $cantidadTotal,
+                'cantidad_valores_distintos' => 0,
+                'frecuencia_minima' => 0,
+                'frecuencia_maxima' => 0,
+                'diferencia_frecuencias' => 0,
+                'frecuencia_esperada' => 0,
+                'interpretacion' => 'No hay datos suficientes para analizar la uniformidad.',
+            ];
+        }
+
+        $cantidadValoresDistintos = count($frecuencias);
+        $frecuenciaMinima = min($frecuencias);
+        $frecuenciaMaxima = max($frecuencias);
+        $diferenciaFrecuencias = $frecuenciaMaxima - $frecuenciaMinima;
+        $frecuenciaEsperada = $cantidadTotal / $cantidadValoresDistintos;
+
+        if ($diferenciaFrecuencias == 0) {
+            $interpretacion = 'La distribución observada es perfectamente uniforme dentro de los valores generados.';
+        } elseif ($diferenciaFrecuencias <= 1) {
+            $interpretacion = 'La distribución observada es muy uniforme, con diferencias mínimas entre frecuencias.';
+        } elseif ($diferenciaFrecuencias <= 3) {
+            $interpretacion = 'La distribución observada es aceptable, aunque presenta pequeñas variaciones entre frecuencias.';
+        } else {
+            $interpretacion = 'La distribución observada muestra variaciones importantes entre frecuencias y conviene analizarla con más detalle.';
+        }
+
+        return [
+            'cantidad_total' => $cantidadTotal,
+            'cantidad_valores_distintos' => $cantidadValoresDistintos,
+            'frecuencia_minima' => $frecuenciaMinima,
+            'frecuencia_maxima' => $frecuenciaMaxima,
+            'diferencia_frecuencias' => $diferenciaFrecuencias,
+            'frecuencia_esperada' => $frecuenciaEsperada,
+            'interpretacion' => $interpretacion,
+        ];
+    }
+}
