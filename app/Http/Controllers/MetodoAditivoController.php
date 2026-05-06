@@ -28,8 +28,13 @@ class MetodoAditivoController extends Controller
         $modulo = (int) $datos['modulo'];
         $cantidad = (int) $datos['cantidad'];
 
-        $rangoDesde = ($datos['rango_desde'] !== null && $datos['rango_desde'] !== '') ? (int) $datos['rango_desde'] : null;
-        $rangoHasta = ($datos['rango_hasta'] !== null && $datos['rango_hasta'] !== '') ? (int) $datos['rango_hasta'] : null;
+        $rangoDesde = ($datos['rango_desde'] !== null && $datos['rango_desde'] !== '')
+            ? (int) $datos['rango_desde']
+            : null;
+
+        $rangoHasta = ($datos['rango_hasta'] !== null && $datos['rango_hasta'] !== '')
+            ? (int) $datos['rango_hasta']
+            : null;
 
         if (count($semillas) !== ($k + 1)) {
             return back()
@@ -86,6 +91,7 @@ class MetodoAditivoController extends Controller
             }
 
             $frecuencias = [];
+
             foreach ($resultado['generados'] as $fila) {
                 $numero = $fila['valor_generado'];
 
@@ -109,6 +115,7 @@ class MetodoAditivoController extends Controller
 
             $analisisUniformidad = $this->calcularAnalisisUniformidad($frecuencias, $cantidad);
             $testChiCuadrado = $this->calcularChiCuadrado($frecuencias, $cantidad);
+            $graficoChiCuadrado = $this->prepararGraficoChiCuadrado($frecuencias, $cantidad);
 
             return view('generadores.resultado-aditivo', [
                 'resultado' => $resultado,
@@ -124,20 +131,7 @@ class MetodoAditivoController extends Controller
                 'frecuencias' => $frecuencias,
                 'analisisUniformidad' => $analisisUniformidad,
                 'testChiCuadrado' => $testChiCuadrado,
-            ]);
-
-            return view('generadores.resultado-aditivo', [
-                'resultado' => $resultado,
-                'parametros' => [
-                    'semillas' => $semillas,
-                    'k' => $k,
-                    'modulo' => $modulo,
-                    'cantidad' => $cantidad,
-                    'rango_desde' => $rangoDesde,
-                    'rango_hasta' => $rangoHasta,
-                ],
-                'ejecucionId' => $ejecucion->id,
-                'frecuencias' => $frecuencias,
+                'graficoChiCuadrado' => $graficoChiCuadrado,
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -171,11 +165,13 @@ class MetodoAditivoController extends Controller
 
         $analisisUniformidad = $this->calcularAnalisisUniformidad($frecuencias, $ejecucion->cantidad_numeros);
         $testChiCuadrado = $this->calcularChiCuadrado($frecuencias, $ejecucion->cantidad_numeros);
+        $graficoChiCuadrado = $this->prepararGraficoChiCuadrado($frecuencias, $ejecucion->cantidad_numeros);
 
         return view('generadores.detalle-aditivo', compact(
             'ejecucion',
             'analisisUniformidad',
-            'testChiCuadrado'
+            'testChiCuadrado',
+            'graficoChiCuadrado'
         ));
     }
 
@@ -316,12 +312,44 @@ class MetodoAditivoController extends Controller
         ];
     }
 
+    private function prepararGraficoChiCuadrado(array $frecuencias, int $cantidadTotal): array
+    {
+        if (empty($frecuencias) || $cantidadTotal <= 0) {
+            return [
+                'labels' => [],
+                'observadas' => [],
+                'esperadas' => [],
+            ];
+        }
+
+        ksort($frecuencias);
+
+        $cantidadClases = count($frecuencias);
+        $frecuenciaEsperada = $cantidadTotal / $cantidadClases;
+
+        $labels = [];
+        $frecuenciasObservadas = [];
+        $frecuenciasEsperadas = [];
+
+        foreach ($frecuencias as $numero => $frecuenciaObservada) {
+            $labels[] = (string) $numero;
+            $frecuenciasObservadas[] = (int) $frecuenciaObservada;
+            $frecuenciasEsperadas[] = round($frecuenciaEsperada, 4);
+        }
+
+        return [
+            'labels' => $labels,
+            'observadas' => $frecuenciasObservadas,
+            'esperadas' => $frecuenciasEsperadas,
+        ];
+    }
+
     private function construirFrecuenciasDesdeModelo($frecuenciasGeneradas): array
     {
         $frecuencias = [];
 
         foreach ($frecuenciasGeneradas as $frecuencia) {
-            $frecuencias[$frecuencia->numero] = $frecuencia->frecuencia_absoluta;
+            $frecuencias[(int) $frecuencia->numero] = (int) $frecuencia->frecuencia_absoluta;
         }
 
         return $frecuencias;

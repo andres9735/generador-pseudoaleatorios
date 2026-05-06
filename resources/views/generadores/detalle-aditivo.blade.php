@@ -150,7 +150,62 @@
 
 <br>
 
+<h2>Gráfico de frecuencias del test de chi-cuadrado</h2>
+
+<p>
+    El gráfico compara la frecuencia observada de cada valor generado con la frecuencia esperada
+    bajo una distribución uniforme.
+</p>
+
+<div style="max-width: 900px;">
+    <canvas id="graficoChiCuadrado" height="120"></canvas>
+</div>
+
+<br>
+
 <a href="{{ route('generadores.aditivo.index') }}">Volver al historial</a>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    const labelsChi = @json($graficoChiCuadrado['labels']);
+    const observadasChi = @json($graficoChiCuadrado['observadas']);
+    const esperadasChi = @json($graficoChiCuadrado['esperadas']);
+
+    new Chart(document.getElementById('graficoChiCuadrado'), {
+        type: 'bar',
+        data: {
+            labels: labelsChi,
+            datasets: [
+                {
+                    label: 'Frecuencia observada',
+                    data: observadasChi,
+                    borderWidth: 1
+                },
+                {
+                    label: 'Frecuencia esperada',
+                    data: esperadasChi,
+                    type: 'line',
+                    borderWidth: 2,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: true
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+</script>
 
 </body>
 </html>
