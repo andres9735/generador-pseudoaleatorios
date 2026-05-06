@@ -117,6 +117,12 @@ class MetodoAditivoController extends Controller
             $testChiCuadrado = $this->calcularChiCuadrado($frecuencias, $cantidad);
             $graficoChiCuadrado = $this->prepararGraficoChiCuadrado($frecuencias, $cantidad);
 
+            $valoresNormalizados = array_map(function ($fila) {
+                return (float) $fila['valor_normalizado'];
+            }, $resultado['generados']);
+
+            $testRachas = $this->calcularTestRachas($valoresNormalizados);
+
             return view('generadores.resultado-aditivo', [
                 'resultado' => $resultado,
                 'parametros' => [
@@ -132,6 +138,7 @@ class MetodoAditivoController extends Controller
                 'analisisUniformidad' => $analisisUniformidad,
                 'testChiCuadrado' => $testChiCuadrado,
                 'graficoChiCuadrado' => $graficoChiCuadrado,
+                'testRachas' => $testRachas,
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -167,11 +174,21 @@ class MetodoAditivoController extends Controller
         $testChiCuadrado = $this->calcularChiCuadrado($frecuencias, $ejecucion->cantidad_numeros);
         $graficoChiCuadrado = $this->prepararGraficoChiCuadrado($frecuencias, $ejecucion->cantidad_numeros);
 
+        $valoresNormalizados = $ejecucion->numerosGenerados
+            ->sortBy('iteracion')
+            ->pluck('valor_normalizado')
+            ->map(fn($valor) => (float) $valor)
+            ->values()
+            ->all();
+
+        $testRachas = $this->calcularTestRachas($valoresNormalizados);
+
         return view('generadores.detalle-aditivo', compact(
             'ejecucion',
             'analisisUniformidad',
             'testChiCuadrado',
-            'graficoChiCuadrado'
+            'graficoChiCuadrado',
+            'testRachas'
         ));
     }
 
@@ -341,6 +358,113 @@ class MetodoAditivoController extends Controller
             'labels' => $labels,
             'observadas' => $frecuenciasObservadas,
             'esperadas' => $frecuenciasEsperadas,
+        ];
+    }
+
+    private function calcularTestRachas(array $valoresNormalizados): array
+    {
+        $n = count($valoresNormalizados);
+
+        if ($n < 2) {
+            return [
+                'puede_aplicarse' => false,
+                'motivo' => 'Se necesitan al menos 2 valores para aplicar el test de rachas.',
+                'n' => $n,
+                'n1' => 0,
+                'n2' => 0,
+                'rachas' => null,
+                'media' => null,
+                'varianza' => null,
+                'desvio' => null,
+                'z_calculado' => null,
+                'z_critico' => 1.96,
+                'resultado' => 'No evaluado',
+                'interpretacion' => 'No fue posible aplicar el test de rachas.',
+                'signos' => [],
+            ];
+        }
+
+        $signos = array_map(function ($valor) {
+            return ((float) $valor >= 0.5) ? '+' : '-';
+        }, $valoresNormalizados);
+
+        $n1 = count(array_filter($signos, fn($signo) => $signo === '+'));
+        $n2 = count(array_filter($signos, fn($signo) => $signo === '-'));
+
+        if ($n1 === 0 || $n2 === 0) {
+            return [
+                'puede_aplicarse' => false,
+                'motivo' => 'Todos los valores quedaron del mismo lado de 0.5. El test de rachas no puede aplicarse.',
+                'n' => $n,
+                'n1' => $n1,
+                'n2' => $n2,
+                'rachas' => null,
+                'media' => null,
+                'varianza' => null,
+                'desvio' => null,
+                'z_calculado' => null,
+                'z_critico' => 1.96,
+                'resultado' => 'No evaluado',
+                'interpretacion' => 'No fue posible aplicar el test de rachas.',
+                'signos' => $signos,
+            ];
+        }
+
+        $rachas = 1;
+
+        for ($i = 1; $i < count($signos); $i++) {
+            if ($signos[$i] !== $signos[$i - 1]) {
+                $rachas++;
+            }
+        }
+
+        $media = ((2 * $n1 * $n2) / ($n1 + $n2)) + 1;
+
+        $varianza = (2 * $n1 * $n2 * ((2 * $n1 * $n2) - $n1 - $n2))
+            / (pow($n1 + $n2, 2) * (($n1 + $n2) - 1));
+
+        if ($varianza <= 0) {
+            return [
+                'puede_aplicarse' => false,
+                'motivo' => 'La varianza calculada no es válida para el test de rachas.',
+                'n' => $n,
+                'n1' => $n1,
+                'n2' => $n2,
+                'rachas' => $rachas,
+                'media' => $media,
+                'varianza' => $varianza,
+                'desvio' => null,
+                'z_calculado' => null,
+                'z_critico' => 1.96,
+                'resultado' => 'No evaluado',
+                'interpretacion' => 'No fue posible aplicar el test de rachas.',
+                'signos' => $signos,
+            ];
+        }
+
+        $desvio = sqrt($varianza);
+        $zCalculado = ($rachas - $media) / $desvio;
+        $zCritico = 1.96;
+
+        $aprueba = abs($zCalculado) <= $zCritico;
+
+        return [
+            'puede_aplicarse' => true,
+            'motivo' => null,
+            'n' => $n,
+            'n1' => $n1,
+            'n2' => $n2,
+            'rachas' => $rachas,
+            'media' => $media,
+            'varianza' => $varianza,
+            'desvio' => $desvio,
+            'z_calculado' => $zCalculado,
+            'z_critico' => $zCritico,
+            'resultado' => $aprueba ? 'No se rechaza la independencia' : 'Se rechaza la independencia',
+            'interpretacion' => $aprueba
+                ? 'Como el valor absoluto de Z es menor o igual al valor crítico, la secuencia no presenta evidencia suficiente de dependencia.'
+                : 'Como el valor absoluto de Z supera el valor crítico, la secuencia presenta indicios de dependencia o patrón no aleatorio.',
+            'signos' => $signos,
         ];
     }
 

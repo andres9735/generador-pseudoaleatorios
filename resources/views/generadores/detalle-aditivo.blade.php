@@ -163,6 +163,80 @@
 
 <br>
 
+<h2>Test de rachas</h2>
+
+<p>
+    Este test transforma cada valor normalizado en un signo:
+    <strong>+</strong> si Ri ≥ 0.5 y <strong>-</strong> si Ri &lt; 0.5.
+    Luego cuenta la cantidad de rachas observadas y la compara con la cantidad esperada.
+</p>
+
+<table border="1" cellpadding="5">
+    <tr>
+        <th>Medida</th>
+        <th>Valor</th>
+    </tr>
+    <tr>
+        <td>Cantidad de observaciones</td>
+        <td>{{ $testRachas['n'] }}</td>
+    </tr>
+    <tr>
+        <td>N1: cantidad de signos +</td>
+        <td>{{ $testRachas['n1'] }}</td>
+    </tr>
+    <tr>
+        <td>N2: cantidad de signos -</td>
+        <td>{{ $testRachas['n2'] }}</td>
+    </tr>
+    <tr>
+        <td>Cantidad de rachas observadas</td>
+        <td>{{ $testRachas['rachas'] ?? '-' }}</td>
+    </tr>
+    <tr>
+        <td>Media esperada</td>
+        <td>{{ $testRachas['media'] !== null ? number_format($testRachas['media'], 4) : '-' }}</td>
+    </tr>
+    <tr>
+        <td>Varianza</td>
+        <td>{{ $testRachas['varianza'] !== null ? number_format($testRachas['varianza'], 4) : '-' }}</td>
+    </tr>
+    <tr>
+        <td>Desvío estándar</td>
+        <td>{{ $testRachas['desvio'] !== null ? number_format($testRachas['desvio'], 4) : '-' }}</td>
+    </tr>
+    <tr>
+        <td>Z calculado</td>
+        <td>{{ $testRachas['z_calculado'] !== null ? number_format($testRachas['z_calculado'], 4) : '-' }}</td>
+    </tr>
+    <tr>
+        <td>Z crítico (α = 0.05)</td>
+        <td>{{ number_format($testRachas['z_critico'], 4) }}</td>
+    </tr>
+    <tr>
+        <td>Resultado</td>
+        <td>{{ $testRachas['resultado'] }}</td>
+    </tr>
+    <tr>
+        <td>Interpretación</td>
+        <td>{{ $testRachas['interpretacion'] }}</td>
+    </tr>
+</table>
+
+@if(!empty($testRachas['signos']))
+    <p>
+        <strong>Secuencia de signos:</strong>
+        {{ implode(' ', $testRachas['signos']) }}
+    </p>
+@endif
+
+@if(!$testRachas['puede_aplicarse'] && $testRachas['motivo'])
+    <p style="color: darkred;">
+        <strong>Observación:</strong> {{ $testRachas['motivo'] }}
+    </p>
+@endif
+
+<br>
+
 <a href="{{ route('generadores.aditivo.index') }}">Volver al historial</a>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
