@@ -108,6 +108,7 @@ class MetodoAditivoController extends Controller
             DB::commit();
 
             $analisisUniformidad = $this->calcularAnalisisUniformidad($frecuencias, $cantidad);
+            $testChiCuadrado = $this->calcularChiCuadrado($frecuencias, $cantidad);
 
             return view('generadores.resultado-aditivo', [
                 'resultado' => $resultado,
@@ -122,6 +123,7 @@ class MetodoAditivoController extends Controller
                 'ejecucionId' => $ejecucion->id,
                 'frecuencias' => $frecuencias,
                 'analisisUniformidad' => $analisisUniformidad,
+                'testChiCuadrado' => $testChiCuadrado,
             ]);
 
             return view('generadores.resultado-aditivo', [
@@ -165,14 +167,16 @@ class MetodoAditivoController extends Controller
         $ejecucion = EjecucionGenerador::with(['numerosGenerados', 'frecuenciasGeneradas', 'metodo'])
             ->findOrFail($id);
 
-        $frecuencias = [];
-        foreach ($ejecucion->frecuenciasGeneradas as $frecuencia) {
-            $frecuencias[$frecuencia->numero] = $frecuencia->frecuencia_absoluta;
-        }
+        $frecuencias = $this->construirFrecuenciasDesdeModelo($ejecucion->frecuenciasGeneradas);
 
         $analisisUniformidad = $this->calcularAnalisisUniformidad($frecuencias, $ejecucion->cantidad_numeros);
+        $testChiCuadrado = $this->calcularChiCuadrado($frecuencias, $ejecucion->cantidad_numeros);
 
-        return view('generadores.detalle-aditivo', compact('ejecucion', 'analisisUniformidad'));
+        return view('generadores.detalle-aditivo', compact(
+            'ejecucion',
+            'analisisUniformidad',
+            'testChiCuadrado'
+        ));
     }
 
     private function calcularAnalisisUniformidad(array $frecuencias, int $cantidadTotal): array
@@ -214,5 +218,112 @@ class MetodoAditivoController extends Controller
             'frecuencia_esperada' => $frecuenciaEsperada,
             'interpretacion' => $interpretacion,
         ];
+    }
+
+    private function calcularChiCuadrado(array $frecuencias, int $cantidadTotal): array
+    {
+        if (empty($frecuencias) || $cantidadTotal <= 0) {
+            return [
+                'cantidad_clases' => 0,
+                'frecuencia_esperada' => 0,
+                'chi_cuadrado_calculado' => 0,
+                'grados_libertad' => 0,
+                'chi_cuadrado_critico' => null,
+                'puede_aplicarse' => false,
+                'motivo' => 'No hay datos suficientes para aplicar el test.',
+                'resultado' => 'No evaluado',
+                'interpretacion' => 'No se puede aplicar el test de chi-cuadrado sin datos.',
+            ];
+        }
+
+        $cantidadClases = count($frecuencias);
+        $gradosLibertad = $cantidadClases - 1;
+        $frecuenciaEsperada = $cantidadTotal / $cantidadClases;
+
+        if ($frecuenciaEsperada < 5) {
+            return [
+                'cantidad_clases' => $cantidadClases,
+                'frecuencia_esperada' => $frecuenciaEsperada,
+                'chi_cuadrado_calculado' => null,
+                'grados_libertad' => $gradosLibertad,
+                'chi_cuadrado_critico' => null,
+                'puede_aplicarse' => false,
+                'motivo' => 'La frecuencia esperada es menor que 5. Conviene generar más datos o agrupar clases.',
+                'resultado' => 'No evaluado',
+                'interpretacion' => 'El test no es confiable con frecuencias esperadas tan bajas.',
+            ];
+        }
+
+        $chiCuadradoCalculado = 0.0;
+
+        foreach ($frecuencias as $frecuenciaObservada) {
+            $chiCuadradoCalculado += (($frecuenciaObservada - $frecuenciaEsperada) ** 2) / $frecuenciaEsperada;
+        }
+
+        $tablaCritica = [
+            1 => 3.841,
+            2 => 5.991,
+            3 => 7.815,
+            4 => 9.488,
+            5 => 11.070,
+            6 => 12.592,
+            7 => 14.067,
+            8 => 15.507,
+            9 => 16.919,
+            10 => 18.307,
+            11 => 19.675,
+            12 => 21.026,
+            13 => 22.362,
+            14 => 23.685,
+            15 => 24.996,
+            16 => 26.296,
+            17 => 27.587,
+            18 => 28.869,
+            19 => 30.144,
+            20 => 31.410,
+        ];
+
+        $chiCuadradoCritico = $tablaCritica[$gradosLibertad] ?? null;
+
+        if ($chiCuadradoCritico === null) {
+            return [
+                'cantidad_clases' => $cantidadClases,
+                'frecuencia_esperada' => $frecuenciaEsperada,
+                'chi_cuadrado_calculado' => $chiCuadradoCalculado,
+                'grados_libertad' => $gradosLibertad,
+                'chi_cuadrado_critico' => null,
+                'puede_aplicarse' => false,
+                'motivo' => 'No se definió un valor crítico para esa cantidad de grados de libertad.',
+                'resultado' => 'No evaluado',
+                'interpretacion' => 'El cálculo se hizo, pero falta comparar con una tabla más amplia.',
+            ];
+        }
+
+        $aprueba = $chiCuadradoCalculado <= $chiCuadradoCritico;
+
+        return [
+            'cantidad_clases' => $cantidadClases,
+            'frecuencia_esperada' => $frecuenciaEsperada,
+            'chi_cuadrado_calculado' => $chiCuadradoCalculado,
+            'grados_libertad' => $gradosLibertad,
+            'chi_cuadrado_critico' => $chiCuadradoCritico,
+            'puede_aplicarse' => true,
+            'motivo' => null,
+            'resultado' => $aprueba ? 'No se rechaza la uniformidad' : 'Se rechaza la uniformidad',
+            'interpretacion' => $aprueba
+                ? 'Como el valor calculado es menor o igual al valor crítico, la secuencia puede considerarse compatible con una distribución uniforme.'
+                : 'Como el valor calculado es mayor que el valor crítico, la secuencia no presenta una uniformidad aceptable según este test.',
+        ];
+    }
+
+    private function construirFrecuenciasDesdeModelo($frecuenciasGeneradas): array
+    {
+        $frecuencias = [];
+
+        foreach ($frecuenciasGeneradas as $frecuencia) {
+            $frecuencias[$frecuencia->numero] = $frecuencia->frecuencia_absoluta;
+        }
+
+        return $frecuencias;
     }
 }

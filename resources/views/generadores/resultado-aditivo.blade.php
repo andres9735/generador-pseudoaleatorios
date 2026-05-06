@@ -105,6 +105,55 @@
 
 <br>
 
+<h2>Test de chi-cuadrado</h2>
+
+<table border="1" cellpadding="5">
+    <tr>
+        <th>Medida</th>
+        <th>Valor</th>
+    </tr>
+    <tr>
+        <td>Cantidad de clases</td>
+        <td>{{ $testChiCuadrado['cantidad_clases'] }}</td>
+    </tr>
+    <tr>
+        <td>Frecuencia esperada</td>
+        <td>{{ number_format($testChiCuadrado['frecuencia_esperada'], 4) }}</td>
+    </tr>
+    <tr>
+        <td>Chi-cuadrado calculado</td>
+        <td>
+            {{ $testChiCuadrado['chi_cuadrado_calculado'] !== null ? number_format($testChiCuadrado['chi_cuadrado_calculado'], 4) : '-' }}
+        </td>
+    </tr>
+    <tr>
+        <td>Grados de libertad</td>
+        <td>{{ $testChiCuadrado['grados_libertad'] }}</td>
+    </tr>
+    <tr>
+        <td>Chi-cuadrado crítico (α = 0.05)</td>
+        <td>
+            {{ $testChiCuadrado['chi_cuadrado_critico'] !== null ? number_format($testChiCuadrado['chi_cuadrado_critico'], 4) : '-' }}
+        </td>
+    </tr>
+    <tr>
+        <td>Resultado</td>
+        <td>{{ $testChiCuadrado['resultado'] }}</td>
+    </tr>
+    <tr>
+        <td>Interpretación</td>
+        <td>{{ $testChiCuadrado['interpretacion'] }}</td>
+    </tr>
+</table>
+
+@if(!$testChiCuadrado['puede_aplicarse'] && $testChiCuadrado['motivo'])
+    <p style="color: darkred;">
+        <strong>Observación:</strong> {{ $testChiCuadrado['motivo'] }}
+    </p>
+@endif
+
+<br>
+
 <a href="{{ route('generadores.aditivo.create') }}">Volver</a>
 
 </body>
