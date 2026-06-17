@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MetodoAditivoController;
 use App\Http\Controllers\NormalAlturasController;
+use App\Http\Controllers\VonNeumannController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -31,3 +32,7 @@ Route::get('/distribuciones/normal-alturas/historial', [NormalAlturasController:
 
 Route::get('/distribuciones/normal-alturas/{id}', [NormalAlturasController::class, 'show'])
     ->name('distribuciones.normal-alturas.show');
+
+
+Route::get('/von-neumann', [VonNeumannController::class, 'index']);
+Route::post('/von-neumann', [VonNeumannController::class, 'store']);
