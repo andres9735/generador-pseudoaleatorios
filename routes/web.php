@@ -25,3 +25,9 @@ Route::get('/distribuciones/normal-alturas', [NormalAlturasController::class, 'c
 
 Route::post('/distribuciones/normal-alturas', [NormalAlturasController::class, 'store'])
     ->name('distribuciones.normal-alturas.store');
+
+Route::get('/distribuciones/normal-alturas/historial', [NormalAlturasController::class, 'index'])
+    ->name('distribuciones.normal-alturas.index');
+
+Route::get('/distribuciones/normal-alturas/{id}', [NormalAlturasController::class, 'show'])
+    ->name('distribuciones.normal-alturas.show');
