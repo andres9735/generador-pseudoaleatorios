@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\MetodoAditivoController;
+use App\Http\Controllers\NormalAlturasController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -18,3 +19,9 @@ Route::get('/generadores/aditivo/historial', [MetodoAditivoController::class, 'i
 
 Route::get('/generadores/aditivo/{id}', [MetodoAditivoController::class, 'show'])
     ->name('generadores.aditivo.show');
+
+Route::get('/distribuciones/normal-alturas', [NormalAlturasController::class, 'create'])
+    ->name('distribuciones.normal-alturas.create');
+
+Route::post('/distribuciones/normal-alturas', [NormalAlturasController::class, 'store'])
+    ->name('distribuciones.normal-alturas.store');
