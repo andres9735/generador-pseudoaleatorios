@@ -16,7 +16,11 @@
             Modelos y Simulación
         </a>
 
-        <div>
+        <div class="d-flex gap-2">
+            <a href="{{ route('distribuciones.normal-alturas.index') }}" class="btn btn-outline-light btn-sm">
+                Historial
+            </a>
+
             <a href="{{ route('generadores.aditivo.create') }}" class="btn btn-outline-light btn-sm">
                 Generador aditivo
             </a>
@@ -49,8 +53,12 @@
             </div>
 
             <div class="card shadow-sm border-0">
-                <div class="card-header bg-white">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <h2 class="h5 mb-0">Parámetros de la simulación</h2>
+
+                    <a href="{{ route('distribuciones.normal-alturas.index') }}" class="btn btn-outline-success btn-sm">
+                        Ver historial
+                    </a>
                 </div>
 
                 <div class="card-body p-4">
@@ -178,6 +186,10 @@
                             <button type="submit" class="btn btn-success">
                                 Generar alturas
                             </button>
+
+                            <a href="{{ route('distribuciones.normal-alturas.index') }}" class="btn btn-outline-success">
+                                Ver historial
+                            </a>
 
                             <a href="{{ url('/') }}" class="btn btn-outline-secondary">
                                 Volver al inicio
