@@ -7,3 +7,15 @@ Route::redirect('/', '/von-neumann');
 
 Route::get('/von-neumann', [VonNeumannController::class, 'index']);
 Route::post('/von-neumann', [VonNeumannController::class, 'store']);
+
+
+
+
+
+
+
+
+
+
+
+//test von neumann
