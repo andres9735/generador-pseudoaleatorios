@@ -28,14 +28,14 @@
 
         <p class="lead text-muted mx-auto" style="max-width: 760px;">
             Sistema desarrollado para la materia <strong>Modelos y Simulación</strong>.
-            Desde esta pantalla se puede acceder al método congruencial aditivo y a la aplicación
-            de una distribución normal para simular alturas de estudiantes.
+            Desde esta pantalla se puede acceder a los generadores pseudoaleatorios,
+            a la aplicación de distribuciones y al modelo de simulación de represas.
         </p>
     </section>
 
     <section class="row g-4 justify-content-center">
 
-        <div class="col-md-6 col-lg-5">
+        <div class="col-md-6 col-lg-4">
             <div class="card h-100 shadow-sm border-0">
                 <div class="card-body p-4">
                     <div class="mb-3">
@@ -72,7 +72,7 @@
             </div>
         </div>
 
-        <div class="col-md-6 col-lg-5">
+        <div class="col-md-6 col-lg-4">
             <div class="card h-100 shadow-sm border-0">
                 <div class="card-body p-4">
                     <div class="mb-3">
@@ -109,12 +109,51 @@
             </div>
         </div>
 
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <span class="badge text-bg-info">
+                            Modelo de simulación
+                        </span>
+                    </div>
+
+                    <h2 class="card-title h4 fw-bold">
+                        Modelo de Represa - Generador Aditivo
+                    </h2>
+
+                    <p class="card-text text-muted">
+                        Simula el comportamiento diario de una represa utilizando los valores
+                        <strong>Ri</strong> generados por el método congruencial aditivo.
+                    </p>
+
+                    <ul class="list-group list-group-flush mb-4">
+                        <li class="list-group-item px-0">
+                            Simulación de 365 días
+                        </li>
+                        <li class="list-group-item px-0">
+                            Caudal, compuertas y escurrimiento
+                        </li>
+                        <li class="list-group-item px-0">
+                            Alerta roja, gráficos y tabla diaria
+                        </li>
+                    </ul>
+
+                    <a href="{{ route('modelos.represa-aditivo.create') }}" class="btn btn-info w-100 text-white">
+                        Ir al modelo de represa
+                    </a>
+                </div>
+            </div>
+        </div>
+
     </section>
 
     <section class="mt-5">
         <div class="alert alert-info shadow-sm border-0" role="alert">
-            <strong>Nota:</strong> La distribución normal reutiliza los valores Ri generados por el método
-            congruencial aditivo. Por cada altura simulada se utilizan dos valores uniformes.
+            <strong>Nota:</strong> la distribución normal y el modelo de represa reutilizan los valores
+            <strong>Ri</strong> generados por el método congruencial aditivo. En la distribución normal se
+            utilizan dos valores uniformes por cada altura simulada, mientras que en el modelo de represa
+            se utiliza un valor Ri por cada día simulado.
         </div>
     </section>
 
@@ -122,7 +161,7 @@
 
 <footer class="text-center py-4 text-muted">
     <small>
-        Proyecto de simulación - Generadores y distribuciones
+        Proyecto de simulación - Generadores, distribuciones y modelos
     </small>
 </footer>
 
