@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MetodoAditivoController;
 use App\Http\Controllers\NormalAlturasController;
+use App\Http\Controllers\SimulacionRepresaAditivoController;
 use App\Http\Controllers\VonNeumannController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,14 @@ Route::get('/distribuciones/normal-alturas/historial', [NormalAlturasController:
 
 Route::get('/distribuciones/normal-alturas/{id}', [NormalAlturasController::class, 'show'])
     ->name('distribuciones.normal-alturas.show');
+
+Route::get('/modelos/represa-aditivo', [SimulacionRepresaAditivoController::class, 'create'])
+    ->name('modelos.represa-aditivo.create');
+
+Route::post('/modelos/represa-aditivo', [SimulacionRepresaAditivoController::class, 'store'])
+    ->name('modelos.represa-aditivo.store');
+
+
 
 
 Route::get('/von-neumann', [VonNeumannController::class, 'index']);
