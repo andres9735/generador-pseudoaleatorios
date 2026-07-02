@@ -146,6 +146,43 @@
             </div>
         </div>
 
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <span class="badge text-bg-info">
+                            Modelo de simulaciÃ³n
+                        </span>
+                    </div>
+
+                    <h2 class="card-title h4 fw-bold">
+                        Modelo de Represa - Von Neumann
+                    </h2>
+
+                    <p class="card-text text-muted">
+                        Simula el comportamiento diario de una represa utilizando valores
+                        <strong>Ri</strong> generados por el mÃ©todo de cuadrados medios.
+                    </p>
+
+                    <ul class="list-group list-group-flush mb-4">
+                        <li class="list-group-item px-0">
+                            Semilla inicial de 4 dÃ­gitos
+                        </li>
+                        <li class="list-group-item px-0">
+                            Caudal, compuertas y escurrimiento
+                        </li>
+                        <li class="list-group-item px-0">
+                            Modelo preparado para Von Neumann
+                        </li>
+                    </ul>
+
+                    <a href="{{ route('modelos.represa-von-neumann.create') }}" class="btn btn-info w-100 text-white">
+                        Modelo de Represa - Von Neumann
+                    </a>
+                </div>
+            </div>
+        </div>
+
     </section>
 
     <section class="mt-5">
